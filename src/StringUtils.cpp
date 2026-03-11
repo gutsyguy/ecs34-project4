@@ -4,12 +4,10 @@
 namespace StringUtils{
 
 std::string Slice(const std::string &str, ssize_t start, ssize_t end) noexcept{
-    // Replace code here
     return "";
 }
 
 std::string Capitalize(const std::string &str) noexcept{
-    // Replace code here
     std::string Temp = str;
     if(!Temp.empty()){
         Temp[0] = toupper(Temp[0]);
@@ -21,12 +19,10 @@ std::string Capitalize(const std::string &str) noexcept{
 }
 
 std::string Upper(const std::string &str) noexcept{
-    // Replace code here
     return "";
 }
 
 std::string Lower(const std::string &str) noexcept{
-    // Replace code here
     return "";
 }
 
@@ -61,42 +57,62 @@ std::string Strip(const std::string &str) noexcept{
 }
 
 std::string Center(const std::string &str, int width, char fill) noexcept{
-    // Replace code here
     return "";
 }
 
 std::string LJust(const std::string &str, int width, char fill) noexcept{
-    // Replace code here
     return "";
 }
 
 std::string RJust(const std::string &str, int width, char fill) noexcept{
-    // Replace code here
     return "";
 }
 
 std::string Replace(const std::string &str, const std::string &old, const std::string &rep) noexcept{
-    // Replace code here
     return "";
 }
 
 std::vector< std::string > Split(const std::string &str, const std::string &splt) noexcept{
-    // Replace code here
-    return {};
+    std::vector<std::string> results;
+    if (splt.empty()) {
+        std::string current;
+        for (char c : str) {
+            if (std::isspace(c)) {
+                if (!current.empty()) {
+                    results.push_back(current);
+                    current.clear();
+                }
+            } else {
+                current += c;
+            }
+        }
+        if (!current.empty()) results.push_back(current);
+    } else {
+        size_t start = 0;
+        size_t end = str.find_first_of(splt);
+        while (end != std::string::npos) {
+            if (end != start) { 
+                results.push_back(str.substr(start, end - start));
+            }
+            start = end + 1;
+            end = str.find_first_of(splt, start);
+        }
+        if (start < str.length()) { 
+            results.push_back(str.substr(start));
+        }
+    }
+    return results;
 }
 
 std::string Join(const std::string &str, const std::vector< std::string > &vect) noexcept{
-    // Replace code here
     return "";
 }
 
 std::string ExpandTabs(const std::string &str, int tabsize) noexcept{
-    // Replace code here
     return "";
 }
 
 int EditDistance(const std::string &left, const std::string &right, bool ignorecase) noexcept{
-    // Replace code here
     return 0;
 }
 

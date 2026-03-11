@@ -16,14 +16,11 @@ struct CDSVReader::SImplementation{
     bool ParseValue(std::string &val){
         bool InQuotes = false;
         val.clear();
-cout<<"IN "<<__FILE__<<" @ "<<__LINE__<<endl;
+        bool charsRead = false;
         while(!DSource->End()){
-cout<<"IN "<<__FILE__<<" @ "<<__LINE__<<endl;
             char NextChar;
             DSource->Peek(NextChar);
             if(!InQuotes &&((NextChar == DDelimiter)||(NextChar == '\n'))){
-                DSource->Get(NextChar);
-cout<<"IN "<<__FILE__<<" @ "<<__LINE__<<endl;
                 return true;
             }
             if(NextChar == '\"' && !InQuotes){
@@ -31,35 +28,39 @@ cout<<"IN "<<__FILE__<<" @ "<<__LINE__<<endl;
             }
             else{
                 val += std::string(1,NextChar);
+                charsRead = true;
             }
             DSource->Get(NextChar);
         }
-        return false;
+        return charsRead || InQuotes;
     }
 
     bool End() const{
-        return false;
+        return DSource->End();
     }
 
     bool ReadRow(std::vector<std::string> &row){
-        cout<<"IN "<<__FILE__<<" @ "<<__LINE__<<endl;
+        row.clear();
+        if(DSource->End()) return false;
+        
         while(!DSource->End()){
-            cout<<"IN "<<__FILE__<<" @ "<<__LINE__<<endl;
             std::string NextValue;
-            if(ParseValue(NextValue)){
-                row.push_back(NextValue);
-                char NextChar;
-                DSource->Peek(NextChar);
-                if(NextChar == '\n'){
-                    // consume
-                    return true;
-                }
+            ParseValue(NextValue);
+            row.push_back(NextValue);
+            
+            char NextChar;
+            if (DSource->End()) break;
+            
+            DSource->Peek(NextChar);
+            if(NextChar == DDelimiter){
+                DSource->Get(NextChar); 
             }
-            else{
-                break;
+            else if(NextChar == '\n'){
+                DSource->Get(NextChar); 
+                return true;
             }
         }
-        return false;
+        return !row.empty();
     }
 
 };

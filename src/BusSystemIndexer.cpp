@@ -6,7 +6,9 @@
 struct CBusSystemIndexer::SImplementation{
     std::shared_ptr<CBusSystem> DBusSystem;
     std::vector<std::shared_ptr<SStop>> DSortedStopsByIndex;
+    std::vector<std::shared_ptr<SRoute>> DSortedRoutesByIndex;
     std::unordered_map<TNodeID,std::shared_ptr<SStop>> DStopsByNodeID;
+    std::unordered_map<TNodeID,std::unordered_set<std::shared_ptr<SRoute>>> DRoutesByNodeID;
 
     SImplementation(std::shared_ptr<CBusSystem> bussystem){
         DBusSystem = bussystem;
@@ -17,6 +19,22 @@ struct CBusSystemIndexer::SImplementation{
         }
         std::sort(DSortedStopsByIndex.begin(), DSortedStopsByIndex.end(), [](std::shared_ptr<SStop> l, std::shared_ptr<SStop> r) -> bool{
             return l->ID() < r->ID();
+        });
+
+        for(size_t Index = 0; Index < DBusSystem->RouteCount(); Index++){
+            auto Route = DBusSystem->RouteByIndex(Index);
+            DSortedRoutesByIndex.push_back(Route);
+            for(size_t StopIndex = 0; StopIndex < Route->StopCount(); StopIndex++){
+                auto StopID = Route->GetStopID(StopIndex);
+                auto Stop = DBusSystem->StopByID(StopID);
+                if (Stop) {
+                    DRoutesByNodeID[Stop->NodeID()].insert(Route);
+                }
+            }
+        }
+
+        std::sort(DSortedRoutesByIndex.begin(), DSortedRoutesByIndex.end(), [](std::shared_ptr<SRoute> l, std::shared_ptr<SRoute> r) -> bool{
+            return l->Name() < r->Name();
         });
     }
 
@@ -33,22 +51,69 @@ struct CBusSystemIndexer::SImplementation{
     }
 
     std::shared_ptr<SStop> SortedStopByIndex(std::size_t index) const noexcept{
-        return DSortedStopsByIndex[index]; // do a check 
+        if (index < DSortedStopsByIndex.size()) {
+            return DSortedStopsByIndex[index];
+        }
+        return nullptr;
     }
 
     std::shared_ptr<SRoute> SortedRouteByIndex(std::size_t index) const noexcept{
+        if (index < DSortedRoutesByIndex.size()) {
+            return DSortedRoutesByIndex[index];
+        }
         return nullptr;
     }
 
     std::shared_ptr<SStop> StopByNodeID(TNodeID id) const noexcept{
+        auto it = DStopsByNodeID.find(id);
+        if (it != DStopsByNodeID.end()) {
+            return it->second;
+        }
         return nullptr;
     }
 
     bool RoutesByNodeIDs(TNodeID src, TNodeID dest, std::unordered_set<std::shared_ptr<SRoute> > &routes) const noexcept{
-        return false;
+        bool found = false;
+        auto srcIt = DRoutesByNodeID.find(src);
+        auto destIt = DRoutesByNodeID.find(dest);
+        if (srcIt != DRoutesByNodeID.end() && destIt != DRoutesByNodeID.end()) {
+            for (auto route : srcIt->second) {
+                if (destIt->second.find(route) != destIt->second.end()) {
+                    for (size_t i = 0; i < route->StopCount() - 1; i++) {
+                        auto stopID1 = route->GetStopID(i);
+                        auto stopID2 = route->GetStopID(i+1);
+                        auto stop1 = DBusSystem->StopByID(stopID1);
+                        auto stop2 = DBusSystem->StopByID(stopID2);
+                        if (stop1 && stop2 && stop1->NodeID() == src && stop2->NodeID() == dest) {
+                            routes.insert(route);
+                            found = true;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        return found;
     }
 
     bool RouteBetweenNodeIDs(TNodeID src, TNodeID dest) const noexcept{
+        auto srcIt = DRoutesByNodeID.find(src);
+        auto destIt = DRoutesByNodeID.find(dest);
+        if (srcIt != DRoutesByNodeID.end() && destIt != DRoutesByNodeID.end()) {
+            for (auto route : srcIt->second) {
+                if (destIt->second.find(route) != destIt->second.end()) {
+                    for (size_t i = 0; i < route->StopCount() - 1; i++) {
+                        auto stopID1 = route->GetStopID(i);
+                        auto stopID2 = route->GetStopID(i+1);
+                        auto stop1 = DBusSystem->StopByID(stopID1);
+                        auto stop2 = DBusSystem->StopByID(stopID2);
+                        if (stop1 && stop2 && stop1->NodeID() == src && stop2->NodeID() == dest) {
+                            return true;
+                        }
+                    }
+                }
+            }
+        }
         return false;
     }
 

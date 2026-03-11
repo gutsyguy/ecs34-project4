@@ -9,7 +9,7 @@ TEST(CSVBusSystem, SimpleFiles){
     auto StopReader = std::make_shared< CDSVReader >(StopDataSource,',');
     auto RouteDataSource = std::make_shared< CStringDataSource >("route,stop_id\n"
                                                                 "A,1\n"
-                                                                "A,2");
+                                                               "A,2");
     auto RouteReader = std::make_shared< CDSVReader >(RouteDataSource,',');
     
     CCSVBusSystem BusSystem(StopReader,RouteReader);
@@ -23,7 +23,7 @@ TEST(CSVBusSystem, SimpleFiles){
     ASSERT_NE(StopObj,nullptr);
     EXPECT_EQ(StopObj->ID(),1);
     EXPECT_EQ(StopObj->NodeID(),123);
-    StopObj = BusSystem.StopByID(1);
+    StopObj = BusSystem.StopByID(2);
     ASSERT_NE(StopObj,nullptr);
     EXPECT_EQ(StopObj->ID(),2);
     EXPECT_EQ(StopObj->NodeID(),124);
